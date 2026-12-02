@@ -1,0 +1,40 @@
+name: Publish the RDA Field Atlas
+on:
+  release:
+    types: [published]
+  push:
+    branches: [main]
+    paths: ['.github/workflows/static.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: atlas-pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Unpack the public offline atlas
+        run: |
+          curl --fail --location --retry 3 "https://github.com/$GITHUB_REPOSITORY/releases/latest/download/Pandora.RDA.Field.Atlas.zip" -o atlas.zip
+          mkdir site
+          unzip -p atlas.zip index.html > site/index.html
+          test -s site/index.html
+      - name: Upload the atlas
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - name: Publish to Pages
+        id: deployment
+        uses: actions/deploy-pages@v5
